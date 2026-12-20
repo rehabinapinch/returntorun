@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Run/Walk Program Selector · Professional</title>
+  <title>Return-to-Running · Program Selector</title>
+  <meta name="description" content="Return-to-running run/walk programs for muscle, tendon, bone stress and joint injuries, with tissue-specific progression rules." />
   <style>
     /* reset & base */
     * {
@@ -636,24 +637,46 @@
         font-size: 0.55rem;
       }
     }
+  
+    /* ---------- v2: rules panel ---------- */
+    .rules { display: none; margin-bottom: 1.25rem; }
+    .rules.show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    @media (max-width: 700px) { .rules.show { grid-template-columns: 1fr; } }
+    .rule-box { border-radius: 14px; padding: 0.85rem 1rem; border: 1px solid #e7edf5; background: #fafdff; }
+    .rule-box h3 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.45rem; color: #1a3b57; }
+    .rule-box h3 .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .rule-box ul { list-style: none; }
+    .rule-box li { font-size: 0.86rem; color: #1d3349; padding: 0.15rem 0 0.15rem 0.95rem; position: relative; line-height: 1.45; }
+    .rule-box li::before { content: ""; position: absolute; left: 0; top: 0.62rem; width: 5px; height: 5px; border-radius: 50%; background: #9fb3c8; }
+    .rule-box.start .dot { background: #1e3d5e; }
+    .rule-box.schedule .dot { background: #7f9bbf; }
+    .rule-box.go { background: #f2faf5; border-color: #cfe8d9; } .rule-box.go .dot { background: #2e8b57; }
+    .rule-box.stop { background: #fdf4f2; border-color: #f1d3cc; } .rule-box.stop .dot { background: #c0503a; }
+    .rule-note { grid-column: 1 / -1; font-size: 0.8rem; color: #4b5f73; background: #f1f5fa; border-radius: 12px; padding: 0.6rem 0.9rem; }
+    .rule-note strong { color: #1a3b57; }
+    td.actual { color: #4b5f73; font-size: 0.85rem; }
+    td.actual strong { color: #0b2a3c; font-weight: 600; }
+    .repeat-note { margin-top: 0.75rem; font-size: 0.8rem; color: #4b5f73; background: #f6f9fd; border-radius: 10px; padding: 0.5rem 0.75rem; }
+    .disclaimer { margin-top: 1.5rem; font-size: 0.78rem; color: #6a7e96; text-align: center; }
   </style>
 </head>
 <body>
 <div class="container">
-  <!-- header -->
   <header class="app-header">
     <div class="brand">
       <h1>Return-to-Running · Program Selector</h1>
-      <div class="sub">App created by <a href="https://www.linkedin.com/in/runrehabpro/" target="_blank" style="color:#1e3d5e;text-decoration:none;font-weight:500;">Walden Cheung PT, MSc</a></div>
-      <div class="sub" style="margin-top:0.25rem;opacity:0.7;font-size:0.8rem;">Select profile → Show Program → expand weeks to view intervals. Use notes &amp; copy below.</div>
+      <div class="sub">App created by <a href="https://www.linkedin.com/in/runrehabpro/" target="_blank" rel="noopener" style="color:#1e3d5e;text-decoration:none;font-weight:500;">Walden Cheung PT, MSc, MPT</a></div>
+      <div class="sub" style="margin-top:0.25rem;opacity:0.7;font-size:0.8rem;">Choose the injured tissue → Show Program → check the rules → expand a stage to view each run.</div>
     </div>
     <div class="controls">
       <div class="field-group">
-        <label for="profile">Profile</label>
+        <label for="profile">Injury</label>
         <select id="profile">
-          <option value="minorInjury">Muscle Strain</option>
-          <option value="majorInjury">Tendon/Cartilage/Bone Injury</option>
-          <option value="eliteAthlete">Off Season</option>
+          <option value="muscle">Muscle strain</option>
+          <option value="tendon">Tendon (tendinopathy)</option>
+          <option value="bone">Bone stress injury</option>
+          <option value="joint">Joint / cartilage</option>
+          <option value="offseason">Off-season build-up (no injury)</option>
         </select>
       </div>
       <button class="btn btn-primary" id="showBtn">Show Program</button>
@@ -661,41 +684,36 @@
     </div>
   </header>
 
-  <!-- main grid: program + sidebar -->
   <div class="grid">
-    <!-- main program card -->
     <section class="card" id="programPanel">
       <div class="card-header">
-        <h2 id="progTitle">Select a profile</h2>
+        <h2 id="progTitle">Select an injury type</h2>
         <div class="meta-tag" id="weeksCount">—</div>
       </div>
-      <div class="subtitle" id="progSubtitle">Programs displayed as expandable weeks — click a week to view daily intervals.</div>
-
+      <div class="subtitle" id="progSubtitle">Each profile has its own start criteria, schedule and progression rules.</div>
+      <div class="rules" id="rules"></div>
       <div class="prog-list-wrapper">
         <div id="progContent">
-          <div class="empty-state">No program loaded. Click <strong>Show Program</strong> to preview.</div>
+          <div class="empty-state">No program loaded. Choose an injury type and click <strong>Show Program</strong>.</div>
         </div>
       </div>
     </section>
 
-    <!-- sidebar: notes + week-ratio visualizer + copy -->
     <aside class="sidebar-card">
-      <!-- notes -->
-      <div class="card" style="padding:1.25rem 1.25rem 1.25rem;">
+      <div class="card" style="padding:1.25rem;">
         <div class="notes-area">
           <label for="notesInput">📝 Notes</label>
           <textarea id="notesInput" placeholder="Add your clinical notes, patient progress, or modifications..."></textarea>
         </div>
       </div>
 
-      <!-- ratio visualizer box (updates per open week) -->
-      <div class="card" style="padding:1.25rem 1.25rem 1.25rem;">
+      <div class="card" style="padding:1.25rem;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.3rem;">
           <span style="font-weight:600; font-size:0.9rem; color:#1a3b57;">📊 Run / Walk Ratio</span>
           <span id="vizWeekLabel" style="font-size:0.65rem; color:#6a7e96; text-transform:uppercase; letter-spacing:0.05em;">—</span>
         </div>
         <div id="visualizerContainer" class="viz-container">
-          <div class="viz-no-data">Open a week to see its run/walk ratio.</div>
+          <div class="viz-no-data">Open a stage to see its run/walk ratio.</div>
         </div>
         <div class="viz-legend-ratio">
           <span class="legend-run">Run</span>
@@ -703,12 +721,11 @@
         </div>
       </div>
 
-      <!-- copy & paste tools -->
       <div class="card" style="padding:1.25rem 1.25rem 1.5rem;">
         <div class="copy-section">
           <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
             <span style="font-weight:600;font-size:0.9rem;color:#1a3b57;">📋 Copy Program</span>
-            <span style="font-size:0.75rem;color:#6a7e96;">(includes all weeks &amp; days)</span>
+            <span style="font-size:0.75rem;color:#6a7e96;">(rules, all stages &amp; runs)</span>
           </div>
           <div class="copy-actions">
             <button class="btn-copy" id="copyProgramBtn">📄 Copy Program</button>
@@ -716,181 +733,182 @@
           </div>
           <div id="copyFeedback" class="copy-feedback"></div>
           <hr class="divider" />
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-            <span style="font-size:0.8rem;color:#4b5f73;">Paste copied data anywhere (email, notes, EMR).</span>
-          </div>
+          <div style="font-size:0.8rem;color:#4b5f73;">Paste copied data anywhere (email, notes, EMR).</div>
         </div>
       </div>
     </aside>
   </div>
+  <p class="disclaimer">For use by licensed health professionals alongside an individual assessment. Not a substitute for clinical judgement or medical advice.</p>
 </div>
 
 <script>
   /***********************
-   * PROGRAM DATA
+   * PROGRESSIONS (run/walk intervals in minutes)
+   * Each stage holds 5 runs. "total" = planned session length.
    ***********************/
-  const PROGRAMS = {
-    minorInjury: {
-      meta: { title: 'Muscle Strain Injury Program', weeks: 3 },
-      weeks: {
-        1: [
-          { label: 'Day 1', total: 10, run: 1, walk: 1 },
-          { label: 'Day 2', total: 15, run: 1, walk: 1 },
-          { label: 'Day 3', total: 20, run: 1, walk: 1 },
-          { label: 'Day 4', total: 25, run: 1, walk: 1 },
-          { label: 'Day 5', total: 30, run: 1, walk: 1 }
-        ],
-        2: [
-          { label: 'Day 1', total: 20, run: 2, walk: 1 },
-          { label: 'Day 2', total: 30, run: 2, walk: 1 },
-          { label: 'Day 3', total: 20, run: 3, walk: 1 },
-          { label: 'Day 4', total: 30, run: 3, walk: 1 },
-          { label: 'Day 5', total: 20, run: 4, walk: 1 }
-        ],
-        3: [
-          { label: 'Day 1', total: 30, run: 4, walk: 1 },
-          { label: 'Day 2', total: 20, run: 9, walk: 1 },
-          { label: 'Day 3', total: 30, run: 9, walk: 1 },
-          { label: 'Day 4', total: 30, run: 14, walk: 1 },
-          { label: 'Day 5', total: 30, run: 30, walk: 0 }
-        ]
-      }
-    },
+  const MUSCLE_STAGES = [
+    [ { total: 10, run: 1, walk: 1 }, { total: 15, run: 1, walk: 1 }, { total: 20, run: 1, walk: 1 }, { total: 25, run: 1, walk: 1 }, { total: 30, run: 1, walk: 1 } ],
+    [ { total: 20, run: 2, walk: 1 }, { total: 30, run: 2, walk: 1 }, { total: 20, run: 3, walk: 1 }, { total: 30, run: 3, walk: 1 }, { total: 20, run: 4, walk: 1 } ],
+    [ { total: 30, run: 4, walk: 1 }, { total: 20, run: 9, walk: 1 }, { total: 30, run: 9, walk: 1 }, { total: 30, run: 14, walk: 1 }, { total: 30, run: 30, walk: 0 } ]
+  ];
+  const GRADUAL_STAGES = [   // shared by tendon, bone stress and joint profiles
+    [ { total: 6, run: 1, walk: 1 },  { total: 8, run: 1, walk: 1 },  { total: 10, run: 1, walk: 1 }, { total: 12, run: 1, walk: 1 }, { total: 14, run: 1, walk: 1 } ],
+    [ { total: 16, run: 1, walk: 1 }, { total: 18, run: 1, walk: 1 }, { total: 20, run: 1, walk: 1 }, { total: 22, run: 1, walk: 1 }, { total: 24, run: 1, walk: 1 } ],
+    [ { total: 26, run: 1, walk: 1 }, { total: 28, run: 1, walk: 1 }, { total: 30, run: 1, walk: 1 }, { total: 9, run: 2, walk: 1 },  { total: 12, run: 2, walk: 1 } ],
+    [ { total: 15, run: 2, walk: 1 }, { total: 18, run: 2, walk: 1 }, { total: 21, run: 2, walk: 1 }, { total: 24, run: 2, walk: 1 }, { total: 27, run: 2, walk: 1 } ],
+    [ { total: 30, run: 2, walk: 1 }, { total: 12, run: 3, walk: 1 }, { total: 16, run: 3, walk: 1 }, { total: 20, run: 3, walk: 1 }, { total: 24, run: 3, walk: 1 } ],
+    [ { total: 28, run: 3, walk: 1 }, { total: 32, run: 3, walk: 1 }, { total: 10, run: 4, walk: 1 }, { total: 15, run: 4, walk: 1 }, { total: 20, run: 4, walk: 1 } ],
+    [ { total: 25, run: 4, walk: 1 }, { total: 30, run: 4, walk: 1 }, { total: 10, run: 9, walk: 1 }, { total: 20, run: 9, walk: 1 }, { total: 30, run: 9, walk: 1 } ],
+    [ { total: 15, run: 14, walk: 1 }, { total: 30, run: 14, walk: 1 }, { total: 20, run: 20, walk: 0 }, { total: 25, run: 25, walk: 0 }, { total: 30, run: 30, walk: 0 } ]
+  ];
+  const OFFSEASON_STAGES = [
+    [ { total: 10, run: 1, walk: 1 }, { total: 15, run: 2, walk: 1 }, { total: 20, run: 3, walk: 1 }, { total: 25, run: 4, walk: 1 }, { total: 30, run: 9, walk: 1 } ],
+    [ { total: 35, run: 9, walk: 1 }, { total: 45, run: 14, walk: 1 }, { total: 20, run: 20, walk: 0 }, { total: 50, run: 9, walk: 1 }, { total: 60, run: 14, walk: 1 } ]
+  ];
 
-    eliteAthlete: {
-      meta: { title: 'Off Season', weeks: 2 },
-      weeks: {
-        1: [
-          { label: 'Day 1', total: 10, run: 1, walk: 1 },
-          { label: 'Day 2', total: 15, run: 2, walk: 1 },
-          { label: 'Day 3', total: 20, run: 3, walk: 1 },
-          { label: 'Day 4', total: 25, run: 4, walk: 1 },
-          { label: 'Day 5', total: 30, run: 9, walk: 1 }
-        ],
-        2: [
-          { label: 'Day 1', total: 35, run: 9, walk: 1 },
-          { label: 'Day 2', total: 45, run: 14, walk: 1 },
-          { label: 'Day 3', total: 20, run: 20, walk: 0 },
-          { label: 'Day 4', total: 50, run: 9, walk: 1 },
-          { label: 'Day 5', total: 60, run: 14, walk: 1 }
-        ]
-      }
+  /***********************
+   * PROFILES: progression + tissue-specific rules
+   ***********************/
+  const PROFILES = {
+    muscle: {
+      title: 'Muscle Strain Program', stages: MUSCLE_STAGES,
+      calendar: 'Runs can be on consecutive days (about 5 per week), so each stage takes about a week.',
+      start: [
+        'Pain-free brisk walking for 30 minutes',
+        'Pain-free full-range stretch and resisted contraction of the injured muscle',
+        'Strength close to the other side (e.g. hamstring or calf strength testing)'
+      ],
+      schedule: [ 'Consecutive run days are fine', 'Keep the pace easy and conversational: no sprints or hills until the program is complete' ],
+      go: [ 'Pain no more than 2/10 during the run', 'No pain or tightness at the injury site the next day' ],
+      stop: [ 'Pain, cramping or tightness at the strain site, or a felt loss of speed or power', 'Stop the session; next time repeat the last run you completed without symptoms' ],
+      note: 'Before returning to speed work, add graded strides and sport-specific drills; hamstring strains in particular need high-speed exposure before full return.'
     },
-
-    majorInjury: {
-      meta: { title: 'Tendon, Cartilage and Bone Injury Program', weeks: 8 },
-      weeks: {
-        1: [{ label: 'Day 1', total: 6, run: 1, walk: 1 }, { label: 'Day 2', total: 8, run: 1, walk: 1 }, { label: 'Day 3', total: 10, run: 1, walk: 1 }, { label: 'Day 4', total: 12, run: 1, walk: 1 }, { label: 'Day 5', total: 14, run: 1, walk: 1 }],
-        2: [{ label: 'Day 1', total: 16, run: 1, walk: 1 }, { label: 'Day 2', total: 18, run: 1, walk: 1 }, { label: 'Day 3', total: 20, run: 1, walk: 1 }, { label: 'Day 4', total: 22, run: 1, walk: 1 }, { label: 'Day 5', total: 24, run: 1, walk: 1 }],
-        3: [{ label: 'Day 1', total: 26, run: 1, walk: 1 }, { label: 'Day 2', total: 28, run: 1, walk: 1 }, { label: 'Day 3', total: 30, run: 1, walk: 1 }, { label: 'Day 4', total: 9, run: 2, walk: 1 }, { label: 'Day 5', total: 12, run: 2, walk: 1 }],
-        4: [{ label: 'Day 1', total: 15, run: 2, walk: 1 }, { label: 'Day 2', total: 18, run: 2, walk: 1 }, { label: 'Day 3', total: 21, run: 2, walk: 1 }, { label: 'Day 4', total: 24, run: 2, walk: 1 }, { label: 'Day 5', total: 27, run: 2, walk: 1 }],
-        5: [{ label: 'Day 1', total: 30, run: 2, walk: 1 }, { label: 'Day 2', total: 12, run: 3, walk: 1 }, { label: 'Day 3', total: 16, run: 3, walk: 1 }, { label: 'Day 4', total: 20, run: 3, walk: 1 }, { label: 'Day 5', total: 24, run: 3, walk: 1 }],
-        6: [{ label: 'Day 1', total: 28, run: 3, walk: 1 }, { label: 'Day 2', total: 32, run: 3, walk: 1 }, { label: 'Day 3', total: 10, run: 4, walk: 1 }, { label: 'Day 4', total: 15, run: 4, walk: 1 }, { label: 'Day 5', total: 20, run: 4, walk: 1 }],
-        7: [{ label: 'Day 1', total: 25, run: 4, walk: 1 }, { label: 'Day 2', total: 30, run: 4, walk: 1 }, { label: 'Day 3', total: 10, run: 9, walk: 1 }, { label: 'Day 4', total: 20, run: 9, walk: 1 }, { label: 'Day 5', total: 30, run: 9, walk: 1 }],
-        8: [{ label: 'Day 1', total: 15, run: 14, walk: 1 }, { label: 'Day 2', total: 30, run: 14, walk: 1 }, { label: 'Day 3', total: 20, run: 20, walk: 0 }, { label: 'Day 4', total: 25, run: 25, walk: 0 }, { label: 'Day 5', total: 30, run: 30, walk: 0 }]
-      }
+    tendon: {
+      title: 'Tendon (Tendinopathy) Program', stages: GRADUAL_STAGES,
+      calendar: 'Runs on alternate days (3–4 per week), so each 5-run stage takes about 1.5 weeks.',
+      start: [
+        'Pain no more than 2–3/10 with hopping or the tendon\u2019s key loading test (e.g. single-leg heel raises for Achilles, decline squat for patellar)',
+        'Tolerating the strengthening program without flare-ups',
+        'Morning stiffness stable or improving'
+      ],
+      schedule: [ 'Alternate days at first: tendons need time to adapt between loads', 'Keep doing heavy-slow strength work on non-running days' ],
+      go: [ 'Pain up to 5/10 during and after the run is acceptable (pain-monitoring model)', 'Pain and morning stiffness back to baseline by the next morning', 'Symptoms not increasing from week to week' ],
+      stop: [ 'Pain above 5/10 during or after running', 'Next-morning pain or stiffness worse than usual', 'Repeat the current run, or go back one run, until symptoms settle' ],
+      note: 'Pain-monitoring model: Silbernagel et al., Am J Sports Med 2007 (Achilles tendinopathy). Hills, speed and stiff, low-drop shoes add tendon load: introduce them last.'
+    },
+    bone: {
+      title: 'Bone Stress Injury Program', stages: GRADUAL_STAGES,
+      calendar: 'Runs on alternate days only (3–4 per week), so each 5-run stage takes about 1.5 weeks.',
+      start: [
+        'Pain-free walking for 30 minutes and pain-free daily activities',
+        'No tenderness when the injury site is pressed',
+        'Pain-free single-leg hopping (10–20 hops), low-risk sites only',
+        'High-risk sites (femoral neck, navicular, anterior tibia, sesamoids, 5th metatarsal base) need physician clearance first'
+      ],
+      schedule: [ 'Alternate days only: bone responds best with rest days between loading', 'Flat, even surfaces; no hills or speed work' ],
+      go: [ 'Completely pain-free (0/10) during, after and the next day', 'No new tenderness at the injury site' ],
+      stop: [ 'Any bone pain → stop the session', 'Rest 1–2 days, then restart one run earlier once pain-free', 'Pain that returns or persists needs medical review and imaging' ],
+      note: 'Screen energy availability (REDs), menstrual history and previous bone stress injuries before and during the return.'
+    },
+    joint: {
+      title: 'Joint / Cartilage Program', stages: GRADUAL_STAGES,
+      calendar: 'Runs on alternate days (3–4 per week), so each 5-run stage takes about 1.5 weeks.',
+      start: [
+        'No effusion, or a trace on the stroke (sweep) test',
+        'Full or near-full range of motion; pain-free brisk walking for 30 minutes',
+        'Good control on a single-leg squat; no giving way'
+      ],
+      schedule: [ 'Alternate days: check for swelling the morning after each run', 'Softer, even surfaces (track, trail, treadmill) are easier on the joint' ],
+      go: [ 'Pain no more than 2–3/10 during the run, settling within 24 hours', 'No increase in swelling the next morning' ],
+      stop: [ 'New or increased swelling, warmth or loss of range', 'Locking, catching or giving way: stop and reassess', 'Repeat the last run that caused no swelling' ],
+      note: 'After surgery (e.g. meniscus repair, cartilage procedures), follow the surgeon\u2019s timelines for impact before starting this program.'
+    },
+    offseason: {
+      title: 'Off-Season Build-Up', stages: OFFSEASON_STAGES,
+      calendar: 'Runs can be on consecutive days (4–5 per week), so each stage takes about a week.',
+      start: [ 'No current injury or pain with running', 'Returning after a planned break of a few weeks' ],
+      schedule: [ 'Consecutive days are fine', 'Keep most runs easy; add strides once running 30 minutes continuously' ],
+      go: [ 'No pain during or after the run', 'Normal energy and sleep' ],
+      stop: [ 'New pain that changes your running or lasts into the next day', 'Repeat the previous run until it feels comfortable' ],
+      note: 'Larger jumps in session time here assume no current injury.'
     }
   };
 
   /***********************
    * HELPERS
    ***********************/
-  function calculateReps(total, run, walk) {
-    const seg = run + walk;
-    if (seg <= 0) return '—';
-    if (walk === 0) return '1';
-    return Math.floor(total / seg);
+  function plan(r) {
+    if (r.walk === 0) return { label: `${r.run} min continuous`, reps: 1, actual: r.total, runMin: r.total };
+    const seg = r.run + r.walk;
+    const reps = Math.floor(r.total / seg);
+    return { label: `Run ${r.run} · Walk ${r.walk}`, reps, actual: reps * seg, runMin: reps * r.run };
   }
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const runsPerStage = (p) => p.stages.reduce((a, s) => a + s.length, 0);
 
-  // generate plain-text program representation
   function getProgramText(key) {
-    const program = PROGRAMS[key];
-    if (!program) return 'No program loaded.';
-    const { title, weeks: totalWeeks } = program.meta;
-    let lines = [];
-    lines.push(`${title} (${totalWeeks} weeks)`);
-    lines.push('─'.repeat(40));
-
-    for (let wk = 1; wk <= totalWeeks; wk++) {
-      const weekData = program.weeks[wk] || [];
-      lines.push(`\nWEEK ${wk}`);
-      if (weekData.length === 0) {
-        lines.push('  (no structured days)');
-        continue;
-      }
-      weekData.forEach(r => {
-        const runWalk = r.walk === 0 ? `${r.run} min continuous` : `Run ${r.run} · Walk ${r.walk}`;
-        const reps = calculateReps(r.total, r.run, r.walk);
-        lines.push(`  ${r.label.padEnd(6)}  ${r.total} min  ${runWalk.padEnd(18)}  reps: ${reps}`);
+    const p = PROFILES[key];
+    if (!p) return 'No program loaded.';
+    const L = [];
+    L.push(`${p.title}: ${p.stages.length} stages, ${runsPerStage(p)} runs`);
+    L.push(p.calendar);
+    L.push('─'.repeat(44));
+    L.push('BEFORE STARTING'); p.start.forEach(x => L.push(`  • ${x}`));
+    L.push('SCHEDULE'); p.schedule.forEach(x => L.push(`  • ${x}`));
+    L.push('PROGRESS WHEN'); p.go.forEach(x => L.push(`  • ${x}`));
+    L.push('REPEAT OR STEP BACK IF'); p.stop.forEach(x => L.push(`  • ${x}`));
+    if (p.note) L.push(`Note: ${p.note}`);
+    let n = 0;
+    p.stages.forEach((stage, i) => {
+      L.push(`\nSTAGE ${i + 1}`);
+      stage.forEach(r => {
+        n++; const q = plan(r);
+        const reps = r.walk === 0 ? '1 ×' : `${q.reps} ×`;
+        L.push(`  Run ${String(n).padEnd(3)} ${q.label.padEnd(20)} ${reps.padEnd(5)} = ${q.actual} min (${q.runMin} min running)`);
       });
-    }
-    return lines.join('\n');
+    });
+    L.push('\nIf the progression rule is not met, repeat the run instead of moving on.');
+    return L.join('\n');
   }
 
   /***********************
-   * RENDER RATIO VISUALIZER (per week)
-   * Shows each day's run vs walk proportion as a stacked horizontal bar.
+   * RULES PANEL
+   ***********************/
+  const rulesEl = document.getElementById('rules');
+  function renderRules(p) {
+    const box = (cls, title, items) => `<div class="rule-box ${cls}"><h3><span class="dot"></span>${title}</h3><ul>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    rulesEl.innerHTML =
+      box('start', 'Before starting', p.start) +
+      box('schedule', 'Schedule', p.schedule) +
+      box('go', 'Progress when', p.go) +
+      box('stop', 'Repeat or step back if', p.stop) +
+      (p.note ? `<div class="rule-note"><strong>Note:</strong> ${esc(p.note)}</div>` : '');
+    rulesEl.classList.add('show');
+  }
+
+  /***********************
+   * RATIO VISUALIZER (per stage)
    ***********************/
   const vizContainer = document.getElementById('visualizerContainer');
   const vizWeekLabel = document.getElementById('vizWeekLabel');
-
-  function renderWeekRatio(programKey, weekNumber) {
-    const program = PROGRAMS[programKey];
-    if (!program) {
-      vizContainer.innerHTML = '<div class="viz-no-data">No program loaded.</div>';
-      vizWeekLabel.textContent = '—';
-      return;
-    }
-    const weekData = program.weeks[weekNumber];
-    if (!weekData || weekData.length === 0) {
-      vizContainer.innerHTML = '<div class="viz-no-data">No structured days in this week.</div>';
-      vizWeekLabel.textContent = `Week ${weekNumber}`;
-      return;
-    }
-
-    vizWeekLabel.textContent = `Week ${weekNumber}`;
-
-    let html = '';
-    weekData.forEach((day, idx) => {
-      const run = day.run;
-      const walk = day.walk;
-      const total = run + walk;
-
-      if (total === 0) {
-        html += `
-          <div class="viz-row">
-            <span class="viz-day-label">${day.label.replace('Day ', 'D')}</span>
-            <div class="viz-ratio-bar" style="background:#f0f4fa;">
-              <span style="font-size:0.55rem;color:#6a7e96;line-height:18px;padding-left:6px;">—</span>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const runPct = (run / total) * 100;
-      const walkPct = (walk / total) * 100;
-
-      // labels inside the bars (only if enough width)
-      const runLabel = runPct > 18 ? `${run}m` : '';
-      const walkLabel = walkPct > 18 ? `${walk}m` : '';
-
-      html += `
-        <div class="viz-row" title="${day.label}: Run ${run} min (${Math.round(runPct)}%) · Walk ${walk} min (${Math.round(walkPct)}%)">
-          <span class="viz-day-label">${day.label.replace('Day ', 'D')}</span>
-          <div class="viz-ratio-bar">
-            <div class="viz-ratio-run" style="width:${runPct}%;">${runLabel}</div>
-            <div class="viz-ratio-walk" style="width:${walkPct}%;">${walkLabel}</div>
-          </div>
-        </div>
-      `;
-    });
-
-    vizContainer.innerHTML = html;
+  function renderStageRatio(key, stageIdx) {
+    const p = PROFILES[key]; const stage = p && p.stages[stageIdx];
+    if (!stage) { clearVisualizer(); return; }
+    vizWeekLabel.textContent = `Stage ${stageIdx + 1}`;
+    const first = p.stages.slice(0, stageIdx).reduce((a, s) => a + s.length, 0);
+    vizContainer.innerHTML = stage.map((r, i) => {
+      const total = r.run + r.walk;
+      const runPct = (r.run / total) * 100, walkPct = (r.walk / total) * 100;
+      return `<div class="viz-row" title="Run ${first + i + 1}: Run ${r.run} min (${Math.round(runPct)}%) · Walk ${r.walk} min (${Math.round(walkPct)}%)">
+        <span class="viz-day-label">R${first + i + 1}</span>
+        <div class="viz-ratio-bar">
+          <div class="viz-ratio-run" style="width:${runPct}%;">${runPct > 18 ? r.run + 'm' : ''}</div>
+          <div class="viz-ratio-walk" style="width:${walkPct}%;">${walkPct > 18 ? r.walk + 'm' : ''}</div>
+        </div></div>`;
+    }).join('');
   }
-
   function clearVisualizer() {
-    vizContainer.innerHTML = '<div class="viz-no-data">Open a week to see its run/walk ratio.</div>';
+    vizContainer.innerHTML = '<div class="viz-no-data">Open a stage to see its run/walk ratio.</div>';
     vizWeekLabel.textContent = '—';
   }
 
@@ -904,82 +922,53 @@
   const progTitle = document.getElementById('progTitle');
   const progSubtitle = document.getElementById('progSubtitle');
   const weeksCount = document.getElementById('weeksCount');
-
-  let currentProgramKey = 'minorInjury';
+  let currentKey = null;
 
   function resetAll() {
-    profileSelect.value = 'minorInjury';
-    currentProgramKey = 'minorInjury';
-    progTitle.textContent = 'Select a profile';
-    progSubtitle.textContent = 'Programs displayed as expandable weeks — click a week to view daily intervals.';
+    profileSelect.value = 'muscle'; currentKey = null;
+    progTitle.textContent = 'Select an injury type';
+    progSubtitle.textContent = 'Each profile has its own start criteria, schedule and progression rules.';
     weeksCount.textContent = '—';
-    progContent.innerHTML = '<div class="empty-state">No program loaded. Click <strong>Show Program</strong> to preview.</div>';
+    rulesEl.classList.remove('show'); rulesEl.innerHTML = '';
+    progContent.innerHTML = '<div class="empty-state">No program loaded. Choose an injury type and click <strong>Show Program</strong>.</div>';
     document.getElementById('copyFeedback').textContent = '';
     clearVisualizer();
   }
 
   function renderProgram(key) {
-    const program = PROGRAMS[key];
-    if (!program) return;
-    currentProgramKey = key;
-    const { title, weeks: totalWeeks } = program.meta;
-
-    progTitle.textContent = title;
-    progSubtitle.textContent = `This program contains ${totalWeeks} structured week${totalWeeks > 1 ? 's' : ''}. Expand a week to view daily intervals.`;
-    weeksCount.textContent = `${totalWeeks} wk${totalWeeks > 1 ? 's' : ''}`;
-
-    progContent.innerHTML = '';
-    clearVisualizer();
-
-    for (let wk = 1; wk <= totalWeeks; wk++) {
-      const weekData = program.weeks[wk] || [];
-      const progDiv = document.createElement('div');
-      progDiv.className = 'prog';
-
-      const head = document.createElement('div');
-      head.className = 'head';
-      head.innerHTML = `<h3>Week ${wk}</h3><div class="chev">›</div>`;
-      head.dataset.week = wk;
-
-      const body = document.createElement('div');
-      body.className = 'body';
-      body.id = `week-body-${wk}`;
-
-      let tableHtml = `<div class="week-block"><h4>Week ${wk} · daily intervals</h4><table><thead><tr><th>Day</th><th>Total</th><th>Run / Walk</th><th>Reps</th></tr></thead><tbody>`;
-      if (weekData.length === 0) {
-        tableHtml += `<tr><td colspan="4" class="empty-state" style="padding:0.5rem 0;color:#6a7e96;">No structured days.</td></tr>`;
-      } else {
-        weekData.forEach(r => {
-          const runWalk = r.walk === 0 ? `${r.run} min continuous` : `Run ${r.run} · Walk ${r.walk}`;
-          const reps = calculateReps(r.total, r.run, r.walk);
-          tableHtml += `<tr><td class="day-label">${r.label}</td><td>${r.total} min</td><td><span class="badge-runwalk">${runWalk}</span></td><td>${reps}</td></tr>`;
-        });
-      }
-      tableHtml += `</tbody></table></div>`;
-      body.innerHTML = tableHtml;
-
-      progDiv.appendChild(head);
-      progDiv.appendChild(body);
-      progContent.appendChild(progDiv);
-
-      head.addEventListener('click', function () {
-        const isOpen = progDiv.classList.contains('open');
-        document.querySelectorAll('.prog').forEach(p => {
-          p.classList.remove('open');
-          p.querySelector('.body').style.display = 'none';
-        });
-        if (!isOpen) {
-          progDiv.classList.add('open');
-          progDiv.querySelector('.body').style.display = 'block';
-          // update visualizer to show this week's ratio
-          renderWeekRatio(currentProgramKey, wk);
-          setTimeout(() => progDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
-        } else {
-          // closed the only open week → clear visualizer
-          clearVisualizer();
-        }
+    const p = PROFILES[key]; if (!p) return;
+    currentKey = key;
+    progTitle.textContent = p.title;
+    progSubtitle.textContent = p.calendar;
+    weeksCount.innerHTML = `<span>${p.stages.length}</span> stages · <span>${runsPerStage(p)}</span> runs`;
+    renderRules(p);
+    progContent.innerHTML = ''; clearVisualizer();
+    let n = 0;
+    p.stages.forEach((stage, si) => {
+      const progDiv = document.createElement('div'); progDiv.className = 'prog';
+      const firstRun = n + 1, lastRun = n + stage.length;
+      const head = document.createElement('div'); head.className = 'head';
+      head.innerHTML = `<h3>Stage ${si + 1} <span style="font-weight:500;color:#6a7e96;font-size:0.85rem;">· runs ${firstRun}–${lastRun}</span></h3><div class="chev">›</div>`;
+      const body = document.createElement('div'); body.className = 'body';
+      let t = `<div class="week-block"><h4>Stage ${si + 1} · run-by-run</h4><table><thead><tr><th>Run</th><th>Plan</th><th>Reps</th><th>Actual time</th></tr></thead><tbody>`;
+      stage.forEach(r => {
+        n++; const q = plan(r);
+        const reps = r.walk === 0 ? '1' : `${q.reps} × (${r.run} + ${r.walk})`;
+        t += `<tr><td class="day-label">Run ${n}</td><td><span class="badge-runwalk">${q.label}</span></td><td>${reps}</td><td class="actual"><strong>${q.actual} min</strong> · ${q.runMin} running</td></tr>`;
       });
-    }
+      t += `</tbody></table><div class="repeat-note">If the progression rule isn\u2019t met, repeat the run instead of moving on.</div></div>`;
+      body.innerHTML = t;
+      progDiv.append(head, body); progContent.appendChild(progDiv);
+      head.addEventListener('click', () => {
+        const isOpen = progDiv.classList.contains('open');
+        document.querySelectorAll('.prog').forEach(x => { x.classList.remove('open'); x.querySelector('.body').style.display = 'none'; });
+        if (!isOpen) {
+          progDiv.classList.add('open'); body.style.display = 'block';
+          renderStageRatio(currentKey, si);
+          setTimeout(() => progDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
+        } else clearVisualizer();
+      });
+    });
   }
 
   /***********************
@@ -987,68 +976,33 @@
    ***********************/
   const copyFeedback = document.getElementById('copyFeedback');
   const notesInput = document.getElementById('notesInput');
-
-  function showFeedback(msg, isSuccess = true) {
+  function showFeedback(msg, ok = true) {
     copyFeedback.textContent = msg;
-    copyFeedback.className = 'copy-feedback' + (isSuccess ? ' success' : '');
-    setTimeout(() => {
-      copyFeedback.textContent = '';
-      copyFeedback.className = 'copy-feedback';
-    }, 4000);
+    copyFeedback.className = 'copy-feedback' + (ok ? ' success' : '');
+    setTimeout(() => { copyFeedback.textContent = ''; copyFeedback.className = 'copy-feedback'; }, 4000);
   }
-
   function copyToClipboard(text) {
-    if (!navigator.clipboard) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showFeedback('✓ Copied!', true);
-      } catch (e) {
-        showFeedback('❌ Copy failed', false);
-      }
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showFeedback('✓ Copied!'); } catch (e) { showFeedback('❌ Copy failed', false); }
       document.body.removeChild(ta);
-      return;
-    }
-    navigator.clipboard.writeText(text).then(() => {
-      showFeedback('✓ Copied!', true);
-    }).catch(() => {
-      showFeedback('❌ Copy failed', false);
-    });
+    };
+    if (!navigator.clipboard) return fallback();
+    navigator.clipboard.writeText(text).then(() => showFeedback('✓ Copied!')).catch(fallback);
   }
-
-  document.getElementById('copyProgramBtn').addEventListener('click', function () {
-    const key = currentProgramKey || profileSelect.value;
-    const txt = getProgramText(key);
-    copyToClipboard(txt);
+  document.getElementById('copyProgramBtn').addEventListener('click', () => {
+    if (!currentKey) { showFeedback('Show a program first', false); return; }
+    copyToClipboard(getProgramText(currentKey));
   });
-
-  document.getElementById('copyNotesBtn').addEventListener('click', function () {
+  document.getElementById('copyNotesBtn').addEventListener('click', () => {
     const notes = notesInput.value.trim();
-    if (!notes) {
-      showFeedback('✎ Notes are empty', false);
-      return;
-    }
+    if (!notes) { showFeedback('✎ Notes are empty', false); return; }
     copyToClipboard(notes);
   });
 
-  /***********************
-   * EVENT LISTENERS
-   ***********************/
-  showBtn.addEventListener('click', () => {
-    const key = profileSelect.value;
-    renderProgram(key);
-  });
-
+  showBtn.addEventListener('click', () => renderProgram(profileSelect.value));
   resetBtn.addEventListener('click', resetAll);
-
-  profileSelect.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') renderProgram(profileSelect.value);
-  });
-
-  // init
+  profileSelect.addEventListener('keydown', (e) => { if (e.key === 'Enter') renderProgram(profileSelect.value); });
   resetAll();
 </script>
 </body>
